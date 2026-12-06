@@ -1,5 +1,5 @@
 # M61: ローカル専用の試験を CTest の testcase として登録する(1 ケース = 1 testcase)。
-# ラベルが種別: unit。実行は `make test`(tm test の隔離した写しの中で `make test-tm-<kind>`)。
+# ラベルが種別: unit・integration。実行は `make test`(tm test の隔離した写しの中で `make test-tm-<kind>`)。
 # 試験の実行形式は Makefile が .tm-build/ に build してから ctest を回す。
 cmake_minimum_required(VERSION 3.20)
 project(algo_vis_panel_checks NONE)
@@ -20,3 +20,11 @@ foreach(case
     sample_csv_loads)
   tm_check("csv_data ${case}" "unit" "${BUILD}/test_csv_data" "${case}")
 endforeach()
+
+if(DEFINED ENV{TM_TEST_PYTHON})
+  set(TM_PYTHON "$ENV{TM_TEST_PYTHON}")
+else()
+  find_program(TM_PYTHON NAMES python3.14 python3 REQUIRED)
+endif()
+tm_check("sample prints the greeting" "integration" "${TM_PYTHON}" tests/run_program.py sample "${BUILD}/sample")
+tm_check("panel draws in a terminal and exits on a key" "integration" "${TM_PYTHON}" tests/run_program.py panel "${BUILD}/panel")

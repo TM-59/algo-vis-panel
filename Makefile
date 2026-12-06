@@ -26,9 +26,11 @@ TM_BUILD := .tm-build
 TEST_CFLAGS := -std=c17 -O2 -Wall -Wextra -Werror
 CTEST_RUN = "$(TM_TEST_CTEST)" --test-dir .tm-ctest -j 1 --output-on-failure
 
-.PHONY: test test-unit tm-ctest test-tm-unit
+.PHONY: test test-unit test-integration tm-ctest test-tm-unit test-tm-integration
 test test-unit:
 	$(TM_TEST_PYTHON) scripts/local_test.py unit
+test-integration:
+	$(TM_TEST_PYTHON) scripts/local_test.py integration
 check:
 	$(TM_TEST_PYTHON) scripts/local_test.py all
 
@@ -36,6 +38,17 @@ $(TM_BUILD):
 	mkdir -p $@
 $(TM_BUILD)/test_csv_data: tests/test_csv_data.c csv_data.c csv_data.h | $(TM_BUILD)
 	$(CC) $(TEST_CFLAGS) -o $@ tests/test_csv_data.c csv_data.c
+$(TM_BUILD)/sample: sample.c | $(TM_BUILD)
+	$(CC) $(TEST_CFLAGS) -o $@ sample.c
+# ncurses の開発用ヘッダ: system に無ければ、apt-get download libncurses-dev libncurses6 を dpkg -x で
+# 展開した ~/.local/opt/ncurses-dev(sudo なし)を使う。runner は HOME を隔離するので本当の HOME は getent で引く。
+NCURSES_PREFIX ?= $(if $(wildcard /usr/include/ncurses.h),,$(wildcard $(shell getent passwd "$$(id -u)" | cut -d: -f6)/.local/opt/ncurses-dev/usr))
+NCURSES_LIBDIR = $(NCURSES_PREFIX)/lib/x86_64-linux-gnu
+comma := ,
+PANEL_CFLAGS = $(if $(NCURSES_PREFIX),-I$(NCURSES_PREFIX)/include)
+PANEL_LDFLAGS = $(if $(NCURSES_PREFIX),-L$(NCURSES_LIBDIR) -Wl$(comma)-rpath$(comma)$(NCURSES_LIBDIR) -Wl$(comma)-rpath-link$(comma)/usr/lib/x86_64-linux-gnu)
+$(TM_BUILD)/panel: panel.c | $(TM_BUILD)
+	$(CC) $(TEST_CFLAGS) $(PANEL_CFLAGS) -o $@ panel.c $(PANEL_LDFLAGS) -lncurses -lpanel
 
 # 以下は runner が写しの中で呼ぶ。JUnit は ctest 自身の reporter(--output-junit)。
 tm-ctest:
@@ -43,6 +56,9 @@ tm-ctest:
 	"$(TM_TEST_CMAKE)" -S tests -B .tm-ctest >/dev/null
 test-tm-unit: tm-ctest $(TM_BUILD)/test_csv_data
 	$(CTEST_RUN) -L '^unit$$' --output-junit "$(CURDIR)/test-results/unit.xml"
+# 結合: sample と panel を build して別プロセスで起こす(tests/run_program.py。panel は疑似端末の中)
+test-tm-integration: tm-ctest $(TM_BUILD)/sample $(TM_BUILD)/panel
+	$(CTEST_RUN) -L '^integration$$' --output-junit "$(CURDIR)/test-results/integration.xml"
 
 CLANG_FORMAT ?= clang-format
 CLANG_TIDY ?= clang-tidy

@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 NAME = "algo-vis-panel"
-KINDS = ("unit",)
+KINDS = ("unit", "integration")
 SEED = 42
 
 

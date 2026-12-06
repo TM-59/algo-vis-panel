@@ -44,3 +44,7 @@ ncurses の開発用ヘッダが system に無い PC(sudo なし)では、`apt-g
 - unit: 5 件 pass、0.48 秒。故障注入(数値の行の読み取りを壊す)で fail 3、最新の summary も fail。
 - integration: 2 件 pass、0.55 秒。故障注入(`panel` がキーを待たず終了 3)で fail 1。
 - perf: 1 件 pass。中央値 31.6 ms(上限 1000 ms)、MAD 0.04 ms。故障注入(上限を 1 ms)で fail。
+- mem: 6 件 pass。直す前の `load_csv_data`(#20)では `over_max_points` が global-buffer-overflow で fail 1。
+- trace: 9 件 pass、要件 7・欠落・孤立・未知・未追従・未合格 0。故障注入(試験の無い要件を 1 つ足す)で incomplete。
+  独立した 2 回(同じ seed 42、回ごとに別の写し・TMPDIR・build、ポートは使わない)で testcase の集合が一致。
+  seed 42 と 7 で実行の順が変わり、同じ seed では同じ順になる。

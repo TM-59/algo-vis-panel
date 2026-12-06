@@ -48,3 +48,10 @@ ncurses の開発用ヘッダが system に無い PC(sudo なし)では、`apt-g
 - trace: 9 件 pass、要件 7・欠落・孤立・未知・未追従・未合格 0。故障注入(試験の無い要件を 1 つ足す)で incomplete。
   独立した 2 回(同じ seed 42、回ごとに別の写し・TMPDIR・build、ポートは使わない)で testcase の集合が一致。
   seed 42 と 7 で実行の順が変わり、同じ seed では同じ順になる。
+
+最終受入(#18、2026-12-06):
+
+- 変更前後の比較: `test-compare.json` が Makefile・test-plan.json・`tests/` の試験の源を両側に固定し、製品はその commit のまま。
+  - unit(基準 `9b2ba52` → `6d7f84a`、3 回ずつ、seed 42): pass。両側 6 件・同じ testcase の集合・同じ条件。秒の中央値 0.2647 → 0.2647(許容 0.2916)。coverage は未測定で null。
+  - mem(同じ基準と head): 基準は `over_max_points` が fail 1(#20 の直す前)、head は 6 件 pass。基準が緑でないので比較の判定は fail で、直した効果の記録として残す。
+- 予実: 子 6 本(#13〜#18)と派生の不具合 1 本(#20)を 3 PR で閉じる予定どおり。GTK 3・PLplot のヘッダはこの端末に入れず、`gtk_window` の build は CI の `docker build` で確かめる。clang-tidy 23.1.5 と dockerfmt は手元に無く、`make lint` は未検証。

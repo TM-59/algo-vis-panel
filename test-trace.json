@@ -1,0 +1,4 @@
+{
+  "requirements": "docs/requirements.md",
+  "tests": ["tests/CMakeLists.txt"]
+}

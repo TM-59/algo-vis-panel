@@ -24,8 +24,8 @@ void load_csv_data(const char *filename) {
   printf("num_points: %d\n", num_points);
   printf("MAX_POINTS: %d\n", MAX_POINTS);
 
-  while (fscanf(file, "%lf,%lf", &x[num_points], &y[num_points]) == 2 &&
-         num_points < MAX_POINTS) {
+  while (num_points < MAX_POINTS &&
+         fscanf(file, "%lf,%lf", &x[num_points], &y[num_points]) == 2) {
     num_points++;
   }
 

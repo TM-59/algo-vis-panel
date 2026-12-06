@@ -26,13 +26,15 @@ TM_BUILD := .tm-build
 TEST_CFLAGS := -std=c17 -O2 -Wall -Wextra -Werror
 CTEST_RUN = "$(TM_TEST_CTEST)" --test-dir .tm-ctest -j 1 --output-on-failure
 
-.PHONY: test test-unit test-integration test-perf tm-ctest test-tm-unit test-tm-integration test-tm-perf
+.PHONY: test test-unit test-integration test-perf test-mem tm-ctest test-tm-unit test-tm-integration test-tm-perf test-tm-mem
 test test-unit:
 	$(TM_TEST_PYTHON) scripts/local_test.py unit
 test-integration:
 	$(TM_TEST_PYTHON) scripts/local_test.py integration
 test-perf:
 	$(TM_TEST_PYTHON) scripts/local_test.py perf
+test-mem:
+	$(TM_TEST_PYTHON) scripts/local_test.py mem
 check:
 	$(TM_TEST_PYTHON) scripts/local_test.py all
 
@@ -40,6 +42,14 @@ $(TM_BUILD):
 	mkdir -p $@
 $(TM_BUILD)/test_csv_data: tests/test_csv_data.c csv_data.c csv_data.h | $(TM_BUILD)
 	$(CC) $(TEST_CFLAGS) -o $@ tests/test_csv_data.c csv_data.c
+# メモリ: AddressSanitizer(LeakSanitizer を含む)と UndefinedBehaviorSanitizer。最初の検出で止める。
+# 実行時ライブラリは静的に結ぶ(gcc を system に入れていない端末でも LD_LIBRARY_PATH が要らない)。
+# 静的な libubsan は C++ の実行時を使うので libstdc++ の実体を名前で結ぶ。
+SAN_CFLAGS := -std=c17 -O1 -g -Wall -Wextra -Werror -fno-omit-frame-pointer \
+  -fsanitize=address,undefined -fno-sanitize-recover=all -static-libasan -static-libubsan
+SAN_LDLIBS ?= -l:libstdc++.so.6
+$(TM_BUILD)/test_csv_data_san: tests/test_csv_data.c csv_data.c csv_data.h | $(TM_BUILD)
+	$(CC) $(SAN_CFLAGS) -o $@ tests/test_csv_data.c csv_data.c $(SAN_LDLIBS)
 $(TM_BUILD)/perf_csv_data: tests/perf_csv_data.c csv_data.c csv_data.h | $(TM_BUILD)
 	$(CC) $(TEST_CFLAGS) -o $@ tests/perf_csv_data.c csv_data.c
 $(TM_BUILD)/sample: sample.c | $(TM_BUILD)
@@ -67,6 +77,9 @@ test-tm-integration: tm-ctest $(TM_BUILD)/sample $(TM_BUILD)/panel
 # test-results/perf-metrics.json に書き、runner が summary の metrics に取り込む。上限 1000 ms は測る前に決めた
 test-tm-perf: tm-ctest $(TM_BUILD)/perf_csv_data
 	$(CTEST_RUN) -L '^perf$$' --output-junit "$(CURDIR)/test-results/perf.xml"
+# メモリ: 単体の全ケースを sanitizer つきの build(.tm-build/test_csv_data_san)で回す
+test-tm-mem: tm-ctest $(TM_BUILD)/test_csv_data_san
+	$(CTEST_RUN) -L '^mem$$' --output-junit "$(CURDIR)/test-results/mem.xml"
 
 CLANG_FORMAT ?= clang-format
 CLANG_TIDY ?= clang-tidy

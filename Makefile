@@ -8,12 +8,12 @@ LDLIBS  += $(shell pkg-config --libs $(PKGS)) -lm
 .PHONY: all clean check fmt lint typecheck check-style check-tool-versions
 all: gtk_window
 
-gtk_window: gtk_window.c
-	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
+gtk_window: gtk_window.c csv_data.c csv_data.h
+	$(CC) $(CFLAGS) -o $@ gtk_window.c csv_data.c $(LDLIBS)
 
 # 画面を開かずに通せる検査(CI は置かない方針なので手元で使う)
 check:
-	$(CC) $(CFLAGS) -fsyntax-only gtk_window.c
+	$(CC) $(CFLAGS) -fsyntax-only gtk_window.c csv_data.c
 
 clean:
 	rm -f gtk_window
@@ -48,11 +48,11 @@ lint: check-tool-versions
 	$(HADOLINT) --failure-threshold warning Dockerfile
 	$(PRETTIER) --parser yaml --check .clang-format .clang-tidy
 	$(PRETTIER) --check $(DOCS) package.json
-	$(CLANG_TIDY) gtk_window.c --warnings-as-errors='*' -- -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) $(shell pkg-config --cflags $(PKGS))
+	$(CLANG_TIDY) gtk_window.c csv_data.c --warnings-as-errors='*' -- -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) $(shell pkg-config --cflags $(PKGS))
 	$(CLANG_TIDY) panel.c sample.c --warnings-as-errors='*' -- -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS)
 
 typecheck: check-tool-versions
-	$(STYLE_CC) -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) -fsyntax-only gtk_window.c $(shell pkg-config --cflags $(PKGS))
+	$(STYLE_CC) -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) -fsyntax-only gtk_window.c csv_data.c $(shell pkg-config --cflags $(PKGS))
 	$(STYLE_CC) -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) -fsyntax-only panel.c sample.c
 
 check-style: lint typecheck

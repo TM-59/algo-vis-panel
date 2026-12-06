@@ -15,7 +15,7 @@ clean:
 	rm -f gtk_window
 	rm -rf .tm-build .tm-ctest
 
-# ---- M61: ローカル専用の試験の標準(~/project-context/rules/test-standard.json) ----
+# ---- M61: ローカル専用の試験の標準(#8) ----
 # make test / make check は test-plan.json の種別を共通の隔離 runner(tm test)で回し、
 # git 管理外の JUnit と test-results/summary.json を書く。CI では回さない(CI は docker build の make)。
 # GTK 3・PLplot のヘッダは要らない(gtk_window の build は CI の docker build と make typecheck が担う)。

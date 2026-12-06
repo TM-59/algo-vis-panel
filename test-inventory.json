@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "repository": "TM-59/algo-vis-panel",
+  "entrypoints": {"test": "make test", "check": "make check"},
+  "kinds": {
+    "unit": {"framework": "CTest", "description": "tests/test_csv_data.c: load_csv_data (csv_data.c) reads the header as axis labels and numeric rows as points, stops at the first bad row, reads nothing without a comma in the header or without the file, and loads sample_data/sample.csv (point count from the file's own lines). One CTest testcase per case."},
+    "integration": {"reason": "Not adopted yet (#14)."},
+    "perf": {"reason": "Not adopted yet (#15)."},
+    "mem": {"reason": "Not adopted yet (#16)."},
+    "trace": {"reason": "Not adopted yet (#17)."},
+    "e2e": {"reason": "gtk_window opens an X window through PLplot's xcairo driver and returns no result to check; the program boundaries are checked by integration."},
+    "visual": {"reason": "No reference image of the plot exists."},
+    "infra": {"reason": "No Terraform, Kubernetes or compose; the Dockerfile is linted by hadolint (make lint) and built by CI."},
+    "quality": {"reason": "Coverage/mutation are M66 and not adopted here."}
+  }
+}

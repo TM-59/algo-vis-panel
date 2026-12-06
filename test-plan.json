@@ -1,0 +1,6 @@
+{
+  "reason": "CTest (ctest --output-junit) registers each check as one testcase; the C programs are built by the Makefile into .tm-build/ with the compiler the runner gives (TM_TEST_CC, the user-space gcc-14 on MININT). The common tm test runner copies the checkout into an isolated offline snapshot and runs the suites on 1 job. unit runs tests/test_csv_data.c, one process per case, against csv_data.c (the CSV reader gtk_window.c uses), with synthetic files in the run's TMPDIR and the tracked sample_data/sample.csv. GTK 3 and PLplot headers are not needed; the gtk_window build is checked by CI (docker build) and make typecheck.",
+  "suites": [
+    {"kind": "unit", "target": "test-tm-unit", "framework": "CTest", "makefile": "Makefile", "junit": "test-results/unit.xml", "timeout_seconds": 300}
+  ]
+}

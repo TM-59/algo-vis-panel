@@ -26,11 +26,13 @@ TM_BUILD := .tm-build
 TEST_CFLAGS := -std=c17 -O2 -Wall -Wextra -Werror
 CTEST_RUN = "$(TM_TEST_CTEST)" --test-dir .tm-ctest -j 1 --output-on-failure
 
-.PHONY: test test-unit test-integration tm-ctest test-tm-unit test-tm-integration
+.PHONY: test test-unit test-integration test-perf tm-ctest test-tm-unit test-tm-integration test-tm-perf
 test test-unit:
 	$(TM_TEST_PYTHON) scripts/local_test.py unit
 test-integration:
 	$(TM_TEST_PYTHON) scripts/local_test.py integration
+test-perf:
+	$(TM_TEST_PYTHON) scripts/local_test.py perf
 check:
 	$(TM_TEST_PYTHON) scripts/local_test.py all
 
@@ -38,6 +40,8 @@ $(TM_BUILD):
 	mkdir -p $@
 $(TM_BUILD)/test_csv_data: tests/test_csv_data.c csv_data.c csv_data.h | $(TM_BUILD)
 	$(CC) $(TEST_CFLAGS) -o $@ tests/test_csv_data.c csv_data.c
+$(TM_BUILD)/perf_csv_data: tests/perf_csv_data.c csv_data.c csv_data.h | $(TM_BUILD)
+	$(CC) $(TEST_CFLAGS) -o $@ tests/perf_csv_data.c csv_data.c
 $(TM_BUILD)/sample: sample.c | $(TM_BUILD)
 	$(CC) $(TEST_CFLAGS) -o $@ sample.c
 # ncurses の開発用ヘッダ: system に無ければ、apt-get download libncurses-dev libncurses6 を dpkg -x で
@@ -59,6 +63,10 @@ test-tm-unit: tm-ctest $(TM_BUILD)/test_csv_data
 # 結合: sample と panel を build して別プロセスで起こす(tests/run_program.py。panel は疑似端末の中)
 test-tm-integration: tm-ctest $(TM_BUILD)/sample $(TM_BUILD)/panel
 	$(CTEST_RUN) -L '^integration$$' --output-junit "$(CURDIR)/test-results/integration.xml"
+# 性能: sample.csv の読み込み 10000 回を 3 回測る(tests/perf_csv_data.c)。中央値・MAD・各回を
+# test-results/perf-metrics.json に書き、runner が summary の metrics に取り込む。上限 1000 ms は測る前に決めた
+test-tm-perf: tm-ctest $(TM_BUILD)/perf_csv_data
+	$(CTEST_RUN) -L '^perf$$' --output-junit "$(CURDIR)/test-results/perf.xml"
 
 CLANG_FORMAT ?= clang-format
 CLANG_TIDY ?= clang-tidy
@@ -91,11 +99,11 @@ lint: check-tool-versions
 	$(PRETTIER) --parser yaml --check .clang-format .clang-tidy
 	$(PRETTIER) --check $(DOCS) package.json
 	$(CLANG_TIDY) gtk_window.c csv_data.c --warnings-as-errors='*' -- -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) $(shell pkg-config --cflags $(PKGS))
-	$(CLANG_TIDY) panel.c sample.c tests/test_csv_data.c --warnings-as-errors='*' -- -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS)
+	$(CLANG_TIDY) panel.c sample.c tests/test_csv_data.c tests/perf_csv_data.c --warnings-as-errors='*' -- -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS)
 
 typecheck: check-tool-versions
 	$(STYLE_CC) -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) -fsyntax-only gtk_window.c csv_data.c $(shell pkg-config --cflags $(PKGS))
 	$(STYLE_CC) -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) -fsyntax-only panel.c sample.c
-	$(STYLE_CC) -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) -fsyntax-only tests/test_csv_data.c
+	$(STYLE_CC) -std=c17 -Wall -Wextra -Werror $(STYLE_FLAGS) -fsyntax-only tests/test_csv_data.c tests/perf_csv_data.c
 
 check-style: lint typecheck

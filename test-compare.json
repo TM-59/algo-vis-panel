@@ -1,0 +1,11 @@
+{
+  "reason": "M64 for algo-vis-panel: freeze the make entrypoints, the suite plan and the CTest registration and test programs under tests/ on both sides, so both revisions run the same checks against their own csv_data.c, sample.c and panel.c. The baseline must already have csv_data.c (split out in #19); earlier revisions keep load_csv_data inside gtk_window.c and cannot build the tests.",
+  "harness_paths": [
+    "Makefile",
+    "test-plan.json",
+    "tests/CMakeLists.txt",
+    "tests/perf_csv_data.c",
+    "tests/run_program.py",
+    "tests/test_csv_data.c"
+  ]
+}

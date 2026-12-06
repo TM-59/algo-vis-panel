@@ -8,7 +8,7 @@
   "kinds": {
     "unit": {
       "framework": "CTest",
-      "description": "tests/test_csv_data.c: load_csv_data (csv_data.c) reads the header as axis labels and numeric rows as points, stops at the first bad row, reads nothing without a comma in the header or without the file, and loads sample_data/sample.csv (point count from the file's own lines). One CTest testcase per case."
+      "description": "tests/test_csv_data.c: load_csv_data (csv_data.c) reads the header as axis labels and numeric rows as points, stops at the first bad row, reads nothing without a comma in the header or without the file, stops at MAX_POINTS (1005 rows), and loads sample_data/sample.csv (point count from the file's own lines). One CTest testcase per case."
     },
     "integration": {
       "framework": "CTest",
@@ -19,7 +19,8 @@
       "description": "tests/perf_csv_data.c: the representative process, load_csv_data on sample_data/sample.csv (the file gtk_window reads), 10000 loads per run, 3 runs; median against 1000 ms fixed before the first measurement; every load must read the same non-zero number of points; runs, median and MAD saved as summary metrics."
     },
     "mem": {
-      "reason": "Not adopted yet (#16)."
+      "framework": "CTest",
+      "description": "The unit cases of tests/test_csv_data.c (including 1005 rows against MAX_POINTS 1000) on a build with AddressSanitizer, LeakSanitizer and UndefinedBehaviorSanitizer; the first report fails the testcase. sample.c and panel.c are not built with sanitizers: sample has no memory use and panel's ncurses keeps its screen allocations until exit, which LeakSanitizer would report as leaks of the library, not of this repository."
     },
     "trace": {
       "reason": "Not adopted yet (#17)."

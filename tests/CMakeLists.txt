@@ -1,5 +1,5 @@
 # M61: ローカル専用の試験を CTest の testcase として登録する(1 ケース = 1 testcase)。
-# ラベルが種別: unit・integration・perf。実行は `make test`(tm test の隔離した写しの中で `make test-tm-<kind>`)。
+# ラベルが種別: unit・integration・perf・mem。実行は `make test`(tm test の隔離した写しの中で `make test-tm-<kind>`)。
 # 試験の実行形式は Makefile が .tm-build/ に build してから ctest を回す。
 cmake_minimum_required(VERSION 3.20)
 project(algo_vis_panel_checks NONE)
@@ -17,8 +17,13 @@ foreach(case
     stops_at_first_bad_row
     header_without_comma_reads_nothing
     missing_file_keeps_zero_points
+    over_max_points
     sample_csv_loads)
   tm_check("csv_data ${case}" "unit" "${BUILD}/test_csv_data" "${case}")
+  # mem: 同じケースを AddressSanitizer・LeakSanitizer・UndefinedBehaviorSanitizer つきで
+  tm_check("csv_data ${case} under sanitizers" "mem" "${BUILD}/test_csv_data_san" "${case}")
+  set_tests_properties("csv_data ${case} under sanitizers" PROPERTIES
+    ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
 endforeach()
 
 if(DEFINED ENV{TM_TEST_PYTHON})

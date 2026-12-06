@@ -3,8 +3,8 @@
 gcc sample.c -o sample && ./sample
 他のコンパイル
 gcc panel.c -o panel -lncurses -lpanel && ./panel
-gcc `pkg-config --cflags gtk+-3.0` gtk_window.c -o gtk_window `pkg-config --libs gtk+-3.0`
-gcc $(pkg-config --cflags gtk+-3.0 plplot) gtk_window.c -o gtk_window $(pkg-config --libs gtk+-3.0 plplot)
+gcc `pkg-config --cflags gtk+-3.0` gtk_window.c csv_data.c -o gtk_window `pkg-config --libs gtk+-3.0`
+gcc $(pkg-config --cflags gtk+-3.0 plplot) gtk_window.c csv_data.c -o gtk_window $(pkg-config --libs gtk+-3.0 plplot)
 ./gtk_window
 
 このディレクトリで、UbuntuやDebian系のディストリビューションでよく使用される開発ツールとライブラリをインストール実行

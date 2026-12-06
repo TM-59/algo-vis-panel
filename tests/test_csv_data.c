@@ -1,0 +1,129 @@
+// 単体: csv_data.c の load_csv_data をケースごとに別プロセスで確かめる。
+// 使い方: test_csv_data <case>(CTest が 1 ケースずつ登録する)。
+// 一時ファイルは TMPDIR(tm test では回ごとの一時領域)に作って消す。
+#define _POSIX_C_SOURCE 200809L
+
+#include "../csv_data.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static int failures = 0;
+
+static void expect(int ok, const char *what) {
+  if (!ok) {
+    fprintf(stderr, "FAIL: %s\n", what);
+    failures++;
+  }
+}
+
+// 内容を書いた一時ファイルを作り、その名前を path に入れる。
+static void write_temp(char *path, size_t size, const char *content) {
+  const char *dir = getenv("TMPDIR");
+  snprintf(path, size, "%s/csv_data_XXXXXX", dir && *dir ? dir : "/tmp");
+  int fd = mkstemp(path);
+  if (fd < 0) {
+    perror("mkstemp");
+    exit(2);
+  }
+  FILE *file = fdopen(fd, "w");
+  if (!file || fputs(content, file) < 0 || fclose(file) != 0) {
+    perror("write temp");
+    exit(2);
+  }
+}
+
+static void reads_labels_and_points(void) {
+  char path[4096];
+  write_temp(path, sizeof path, "Month,Population\n1,2.5\n3,-4\n");
+  load_csv_data(path);
+  unlink(path);
+  expect(strcmp(xlabel, "Month") == 0, "x label is the first header cell");
+  expect(strcmp(ylabel, "Population") == 0,
+         "y label is the second header cell");
+  expect(num_points == 2, "two data rows become two points");
+  expect(x[0] == 1.0 && y[0] == 2.5, "first point");
+  expect(x[1] == 3.0 && y[1] == -4.0, "second point");
+}
+
+static void stops_at_first_bad_row(void) {
+  char path[4096];
+  write_temp(path, sizeof path, "a,b\n1,2\nx,y\n3,4\n");
+  load_csv_data(path);
+  unlink(path);
+  expect(num_points == 1,
+         "reading stops at the first row that is not two numbers");
+  expect(x[0] == 1.0 && y[0] == 2.0, "the row before it is kept");
+}
+
+static void header_without_comma_reads_nothing(void) {
+  char path[4096];
+  write_temp(path, sizeof path, "only-one-label\n1,2\n");
+  load_csv_data(path);
+  unlink(path);
+  expect(num_points == 0, "no points when the header has no comma");
+}
+
+static void missing_file_keeps_zero_points(void) {
+  char path[4096];
+  write_temp(path, sizeof path, "");
+  unlink(path);
+  load_csv_data(path);
+  expect(num_points == 0, "no points when the file does not exist");
+}
+
+// gtk_window が実際に読む
+// sample_data/sample.csv。点の数はファイルの行数から数える。
+static void sample_csv_loads(void) {
+  const char *path = "sample_data/sample.csv";
+  FILE *file = fopen(path, "r");
+  if (!file) {
+    perror(path);
+    exit(2);
+  }
+  int lines = 0;
+  int c;
+  int last = '\n';
+  while ((c = fgetc(file)) != EOF) {
+    if (c == '\n') {
+      lines++;
+    }
+    last = c;
+  }
+  if (last != '\n') {
+    lines++;
+  }
+  fclose(file);
+  load_csv_data(path);
+  expect(strcmp(xlabel, "Month") == 0, "sample x label");
+  expect(strcmp(ylabel, "Population") == 0, "sample y label");
+  expect(num_points == lines - 1, "every row after the header is a point");
+}
+
+int main(int argc, char **argv) {
+  static const struct {
+    const char *name;
+    void (*run)(void);
+  } cases[] = {
+      {"reads_labels_and_points", reads_labels_and_points},
+      {"stops_at_first_bad_row", stops_at_first_bad_row},
+      {"header_without_comma_reads_nothing",
+       header_without_comma_reads_nothing},
+      {"missing_file_keeps_zero_points", missing_file_keeps_zero_points},
+      {"sample_csv_loads", sample_csv_loads},
+  };
+  if (argc != 2) {
+    fprintf(stderr, "usage: %s <case>\n", argv[0]);
+    return 2;
+  }
+  for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+    if (strcmp(argv[1], cases[i].name) == 0) {
+      cases[i].run();
+      return failures ? 1 : 0;
+    }
+  }
+  fprintf(stderr, "unknown case: %s\n", argv[1]);
+  return 2;
+}

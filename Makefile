@@ -26,7 +26,7 @@ TM_BUILD := .tm-build
 TEST_CFLAGS := -std=c17 -O2 -Wall -Wextra -Werror
 CTEST_RUN = "$(TM_TEST_CTEST)" --test-dir .tm-ctest -j 1 --output-on-failure
 
-.PHONY: test test-unit test-integration test-perf test-mem tm-ctest test-tm-unit test-tm-integration test-tm-perf test-tm-mem
+.PHONY: test test-unit test-integration test-perf test-mem test-trace tm-ctest test-tm-unit test-tm-integration test-tm-perf test-tm-mem test-tm-trace
 test test-unit:
 	$(TM_TEST_PYTHON) scripts/local_test.py unit
 test-integration:
@@ -35,6 +35,8 @@ test-perf:
 	$(TM_TEST_PYTHON) scripts/local_test.py perf
 test-mem:
 	$(TM_TEST_PYTHON) scripts/local_test.py mem
+test-trace:
+	$(TM_TEST_PYTHON) scripts/local_test.py trace
 check:
 	$(TM_TEST_PYTHON) scripts/local_test.py all
 
@@ -80,6 +82,11 @@ test-tm-perf: tm-ctest $(TM_BUILD)/perf_csv_data
 # メモリ: 単体の全ケースを sanitizer つきの build(.tm-build/test_csv_data_san)で回す
 test-tm-mem: tm-ctest $(TM_BUILD)/test_csv_data_san
 	$(CTEST_RUN) -L '^mem$$' --output-junit "$(CURDIR)/test-results/mem.xml"
+# 要件の対応: 名前に [REQ-...] を持つ単体・結合・性能の試験を、runner の seed で順序を乱して回す
+# (ctest --schedule-random-seed)。runner が JUnit の名前の [REQ-...] を docs/requirements.md と結ぶ
+SCHEDULE = $(if $(TM_TEST_SEED),--schedule-random --schedule-random-seed $(TM_TEST_SEED))
+test-tm-trace: tm-ctest $(TM_BUILD)/test_csv_data $(TM_BUILD)/sample $(TM_BUILD)/panel $(TM_BUILD)/perf_csv_data
+	$(CTEST_RUN) -L '^trace$$' $(SCHEDULE) --output-junit "$(CURDIR)/test-results/trace.xml"
 
 CLANG_FORMAT ?= clang-format
 CLANG_TIDY ?= clang-tidy

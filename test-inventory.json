@@ -15,7 +15,8 @@
       "description": "tests/run_program.py on the programs built from sample.c and panel.c as separate processes: sample prints exactly one greeting line and exits 0; panel, inside a pseudo terminal (TERM=xterm, 80x24), draws 'Hello, Panel!' through ncurses/panel and exits 0 after one key. No network or external service, so nothing is mocked."
     },
     "perf": {
-      "reason": "Not adopted yet (#15)."
+      "framework": "CTest",
+      "description": "tests/perf_csv_data.c: the representative process, load_csv_data on sample_data/sample.csv (the file gtk_window reads), 10000 loads per run, 3 runs; median against 1000 ms fixed before the first measurement; every load must read the same non-zero number of points; runs, median and MAD saved as summary metrics."
     },
     "mem": {
       "reason": "Not adopted yet (#16)."

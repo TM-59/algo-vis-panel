@@ -1,5 +1,5 @@
 {
-  "reason": "CTest (ctest --output-junit) registers each check as one testcase; the C programs are built by the Makefile into .tm-build/ with the compiler the runner gives (TM_TEST_CC, the user-space gcc-14 on MININT). The common tm test runner copies the checkout into an isolated offline snapshot and runs the suites on 1 job. unit runs tests/test_csv_data.c, one process per case, against csv_data.c (the CSV reader gtk_window.c uses), with synthetic files in the run's TMPDIR and the tracked sample_data/sample.csv. GTK 3 and PLplot headers are not needed; the gtk_window build is checked by CI (docker build) and make typecheck. integration runs tests/run_program.py on the programs built from sample.c and panel.c: sample's stdout and exit code, and panel inside a pseudo terminal (pty, TERM=xterm, 80x24) where it must draw its message and exit after one key (ncurses/panel library and terminal boundary; no network, nothing mocked). ncurses headers come from the system or, without sudo, from ~/.local/opt/ncurses-dev (apt-get download libncurses-dev libncurses6, dpkg -x).",
+  "reason": "CTest (ctest --output-junit) registers each check as one testcase; the C programs are built by the Makefile into .tm-build/ with the compiler the runner gives (TM_TEST_CC, the user-space gcc-14 on MININT). The common tm test runner copies the checkout into an isolated offline snapshot and runs the suites on 1 job. unit runs tests/test_csv_data.c, one process per case, against csv_data.c (the CSV reader gtk_window.c uses), with synthetic files in the run's TMPDIR and the tracked sample_data/sample.csv. GTK 3 and PLplot headers are not needed; the gtk_window build is checked by CI (docker build) and make typecheck. integration runs tests/run_program.py on the programs built from sample.c and panel.c: sample's stdout and exit code, and panel inside a pseudo terminal (pty, TERM=xterm, 80x24) where it must draw its message and exit after one key (ncurses/panel library and terminal boundary; no network, nothing mocked). ncurses headers come from the system or, without sudo, from ~/.local/opt/ncurses-dev (apt-get download libncurses-dev libncurses6, dpkg -x). perf runs tests/perf_csv_data.c (-O2): load_csv_data on sample_data/sample.csv 10000 times per run, 3 runs in one process; the median is compared with 1000 ms (fixed before the first measurement) and the runs, median and MAD go to the summary metrics through test-results/perf-metrics.json. The runner holds the CPU lock for perf.",
   "suites": [
     {
       "kind": "unit",
@@ -16,6 +16,15 @@
       "makefile": "Makefile",
       "junit": "test-results/integration.xml",
       "timeout_seconds": 300
+    },
+    {
+      "kind": "perf",
+      "target": "test-tm-perf",
+      "framework": "CTest",
+      "makefile": "Makefile",
+      "junit": "test-results/perf.xml",
+      "timeout_seconds": 300,
+      "measurements": "test-results/perf-metrics.json"
     }
   ]
 }

@@ -74,6 +74,24 @@ static void missing_file_keeps_zero_points(void) {
   expect(num_points == 0, "no points when the file does not exist");
 }
 
+// 上限を超える行は読まない(1005 行の合成ファイル)。
+// MAX_POINTS で止まり、配列の外へ書かないことは make test-mem が見張る。
+static void over_max_points(void) {
+  char path[4096];
+  static char content[32 * (MAX_POINTS + 5) + 8];
+  size_t used = (size_t)snprintf(content, sizeof content, "a,b\n");
+  for (int i = 0; i < MAX_POINTS + 5; i++) {
+    used += (size_t)snprintf(content + used, sizeof content - used, "%d,%d\n",
+                             i, 2 * i);
+  }
+  write_temp(path, sizeof path, content);
+  load_csv_data(path);
+  unlink(path);
+  expect(num_points == MAX_POINTS, "reading stops at MAX_POINTS");
+  expect(x[MAX_POINTS - 1] == MAX_POINTS - 1, "last kept x");
+  expect(y[MAX_POINTS - 1] == 2 * (MAX_POINTS - 1), "last kept y");
+}
+
 // gtk_window が実際に読む
 // sample_data/sample.csv。点の数はファイルの行数から数える。
 static void sample_csv_loads(void) {
@@ -112,6 +130,7 @@ int main(int argc, char **argv) {
       {"header_without_comma_reads_nothing",
        header_without_comma_reads_nothing},
       {"missing_file_keeps_zero_points", missing_file_keeps_zero_points},
+      {"over_max_points", over_max_points},
       {"sample_csv_loads", sample_csv_loads},
   };
   if (argc != 2) {

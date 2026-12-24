@@ -17,6 +17,8 @@ sudo apt-get install libplplot-dev plplot-driver-cairo
 
 ## ビルド
 
+実行形式(`gtk_window`・`panel`・`sample`)は repo に入っていない。clone の後に下のどちらかで組む。
+
 ```bash
 make            # ローカル(要: libgtk-3-dev libplplot-dev)
 docker build -t algo-vis-panel .   # 依存込みで再現可能に組む

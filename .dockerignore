@@ -1,0 +1,10 @@
+# build の文脈に手元の生成物を入れない(#54)。Dockerfile の RUN make がいまのソースから gtk_window を組む。
+.git
+gtk_window
+panel
+sample
+test-results/
+.tm-build/
+.tm-ctest/
+node_modules/
+__pycache__/

@@ -3,6 +3,4 @@
 `make test`(単体)・`make test-<種別>`・`make check`(ローカル専用の全種別)は共通の隔離 runner で回す(README「ローカルの試験」)。
 GTK 3・PLplot のヘッダは試験に要らない。ncurses のヘッダは system か `~/.local/opt/ncurses-dev`。
 
-追跡済み生成物 `gtk_window`: `make` で再生成。
-追跡済み生成物 `panel`: `cc panel.c -o panel -lncurses -lpanel` で再生成。
-追跡済み生成物 `sample`: `cc sample.c -o sample` で再生成。
+実行形式 `gtk_window`・`panel`・`sample` は追跡しない(`.gitignore`・`.dockerignore`、#54)。`gtk_window` は `make`、`panel` は `cc panel.c -o panel -lncurses -lpanel`、`sample` は `cc sample.c -o sample` で組む。

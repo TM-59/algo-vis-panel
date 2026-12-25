@@ -2,6 +2,6 @@
   "name": "algo-vis-panel-style",
   "private": true,
   "devDependencies": {
-    "prettier": "3.10.1"
+    "prettier": "3.10.3"
   }
 }

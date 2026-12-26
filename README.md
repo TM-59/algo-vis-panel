@@ -21,7 +21,7 @@ sudo apt-get install libplplot-dev plplot-driver-cairo
 
 ```bash
 make            # ローカル(要: libgtk-3-dev libplplot-dev)
-docker build -t algo-vis-panel .   # 依存込みで再現可能に組む
+docker build -t algo-vis .   # 依存込みで再現可能に組む
 ```
 
 ## ローカルの試験

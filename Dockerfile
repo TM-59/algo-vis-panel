@@ -1,7 +1,7 @@
-# gtk_window.c を再現可能にビルドするための環境。
-# 手元の環境に GTK / PLplot を入れなくても、この 1 枚で同じ結果が出る:
+# Environment for a reproducible build of gtk_window.c.
+# This one file gives the same result without installing GTK / PLplot locally:
 #   docker build -t algo-vis . && docker run --rm algo-vis
-# ベースイメージとビルド依存の更新は Dependabot(docker)が拾う。
+# Dependabot (docker) picks up updates to the base image and the build dependencies.
 FROM debian:13-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

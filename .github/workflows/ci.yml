@@ -1,7 +1,7 @@
 name: ci
-# 分類(2026-09-13。~/project-context/agent-config/shared-instructions.md の予算規約):
-#   [CI存続] PR 上の軽量ゲートのみ = docker build（make = gtk_window のビルド）。push では回さない。
-#   Dependabot の更新（base image / 依存）をこの 1 本で検証する。E2E・デプロイは置かない。
+# Classification (2026-09-13, under the owner's Actions budget policy):
+#   [CI kept] only a light gate on PRs = docker build (make = the gtk_window build). It does not run on push.
+#   This one job verifies the Dependabot updates (base image / dependencies). No E2E or deployment here.
 on:
   pull_request:
     paths-ignore:

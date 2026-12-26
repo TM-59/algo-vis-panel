@@ -4,7 +4,7 @@ test-results/
 .tm-ctest/
 __pycache__/
 
-# 実行形式は追跡しない(clone 直後の make が古い物を使わないように、#54)
+# Do not track the executables (so make right after a clone never uses stale ones, #54)
 /gtk_window
 /panel
 /sample

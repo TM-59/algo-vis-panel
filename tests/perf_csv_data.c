@@ -1,7 +1,7 @@
-// 性能: gtk_window が読む sample_data/sample.csv を load_csv_data で読む。
-// 1 回に LOADS 回くり返し、RUNS 回測り、中央値を測る前に決めた上限と比べる。
-// 使い方: perf_csv_data <csv> <metrics.json>
-// metrics.json は test-summary.schema.json の metrics の形(runner が読む)。
+// Performance: read sample_data/sample.csv, the file gtk_window reads, with load_csv_data.
+// Repeat LOADS times per run, measure RUNS runs, and compare the median with a limit fixed before measuring.
+// Usage: perf_csv_data <csv> <metrics.json>
+// metrics.json has the shape of metrics in test-summary.schema.json (the runner reads it).
 #define _POSIX_C_SOURCE 200809L
 
 #include "../csv_data.h"
@@ -12,7 +12,7 @@
 
 #define RUNS 3
 #define LOADS 10000
-// 測る前に決めた中央値の上限(ミリ秒、10000 回の読み込みの合計)。
+// Median limit fixed before measuring (milliseconds, total of 10000 reads).
 #define BUDGET_MS 1000.0
 
 static double now_ms(void) {
@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "usage: %s <csv> <metrics.json>\n", argv[0]);
     return 2;
   }
-  // load_csv_data は 1 回ごとに 2 行を標準出力へ書くので、測定中は捨てる。
+  // load_csv_data writes 2 lines to standard output per call, so discard them while measuring.
   if (!freopen("/dev/null", "w", stdout)) {
     perror("freopen");
     return 2;
@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
   for (int r = 0; r < RUNS; r++) {
     double start = now_ms();
     for (int i = 0; i < LOADS; i++) {
-      num_points = 0; // 読み込みは num_points から続けて足すので、毎回空にする
+      num_points = 0; // reads append from num_points, so reset it every time
       load_csv_data(argv[1]);
       if (expected < 0) {
         expected = num_points;

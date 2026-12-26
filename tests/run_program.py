@@ -1,9 +1,9 @@
-"""結合: build した実行形式を別プロセスで起こし、出力と終了を確かめる(CTest が 1 件ずつ呼ぶ)。
+"""Integration: start a built executable in a separate process and check its output and exit (CTest calls one at a time).
 
-使い方: run_program.py sample <実行形式> | run_program.py panel <実行形式>
-- sample: 標準出力が "Hello, world!" の 1 行で、終了コード 0。
-- panel: 疑似端末(pty、TERM=xterm、80x24)の中で ncurses の panel が "Hello, Panel!" を描き、
-  キーを 1 つ送ると終了コード 0 で終わる(ncurses・panel ライブラリと端末の境界)。外部通信は無い。
+Usage: run_program.py sample <executable> | run_program.py panel <executable>
+- sample: standard output is the single line "Hello, world!" and the exit code is 0.
+- panel: inside a pseudo terminal (pty, TERM=xterm, 80x24) the ncurses panel draws "Hello, Panel!",
+  and after one key is sent it exits with code 0 (the ncurses/panel library and terminal boundary). No network access.
 """
 
 import fcntl

@@ -1,13 +1,13 @@
 ```
-シンプルなコンパイル
+Simple build
 gcc sample.c -o sample && ./sample
-他のコンパイル
+Other builds
 gcc panel.c -o panel -lncurses -lpanel && ./panel
 gcc `pkg-config --cflags gtk+-3.0` gtk_window.c csv_data.c -o gtk_window `pkg-config --libs gtk+-3.0`
 gcc $(pkg-config --cflags gtk+-3.0 plplot) gtk_window.c csv_data.c -o gtk_window $(pkg-config --libs gtk+-3.0 plplot)
 ./gtk_window
 
-このディレクトリで、UbuntuやDebian系のディストリビューションでよく使用される開発ツールとライブラリをインストール実行
+Install the development tools and libraries commonly used on Ubuntu and other Debian-based distributions (run in this directory)
 sudo apt-get update
 sudo apt-get install build-essential libncurses5-dev libncursesw5-dev git cmake pkg-config
 sudo apt-get install libgtk-3-dev
@@ -15,45 +15,45 @@ sudo apt-get install libplplot-dev
 sudo apt-get install libplplot-dev plplot-driver-cairo
 ```
 
-## ビルド
+## Build
 
-実行形式(`gtk_window`・`panel`・`sample`)は repo に入っていない。clone の後に下のどちらかで組む。
+The executables (`gtk_window`, `panel`, `sample`) are not in the repository. After cloning, build them with one of the following.
 
 ```bash
-make            # ローカル(要: libgtk-3-dev libplplot-dev)
-docker build -t algo-vis .   # 依存込みで再現可能に組む
+make            # local (requires libgtk-3-dev libplplot-dev)
+docker build -t algo-vis .   # reproducible build with the dependencies included
 ```
 
-## ローカルの試験
+## Local tests
 
-ローカル専用の試験の標準(M61、#8)。`make test` / `make test-<種別>` / `make check` は
-手元の隔離 runner(`scripts/local_test.py` が呼び、追跡済みの写しを一時領域で回す)で回し、CTest(`--output-junit`)の JUnit と
-`test-results/summary.json` を git 管理外へ書く。CI では回さない(CI は `docker build` の `make` だけ)。
-GTK 3・PLplot のヘッダは要らない(`gtk_window` の build は CI と `make typecheck` が担う)。
+Local-only test standard (M61, #8). `make test` / `make test-<kind>` / `make check` run on a local isolated
+runner (called by `scripts/local_test.py`; it runs a copy of the tracked files in a temporary directory) and write the CTest (`--output-junit`) JUnit and
+`test-results/summary.json` outside git. They do not run in CI (CI only runs `make` inside `docker build`).
+GTK 3 and PLplot headers are not needed (the `gtk_window` build is covered by CI and `make typecheck`).
 
-| 入口                            | 中身                                                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `make test`(= `make test-unit`) | `tests/test_csv_data.c`: `csv_data.c` の `load_csv_data` を 1 ケース 1 プロセスで 5 件                                         |
-| `make test-integration`         | `tests/run_program.py`: `sample` の出力と終了、`panel` を疑似端末(TERM=xterm、80x24)で起こしキー 1 つで終わること(2 件)        |
-| `make test-perf`                | `tests/perf_csv_data.c`: `sample_data/sample.csv` の読み込み 10000 回を 3 回測り、中央値を上限 1000 ms(測る前に決めた)と比べる |
-| `make check`                    | `test-plan.json` の全種別                                                                                                      |
+| Entry point                      | What it runs                                                                                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `make test` (= `make test-unit`) | `tests/test_csv_data.c`: 5 cases of `load_csv_data` in `csv_data.c`, one process per case                                                             |
+| `make test-integration`          | `tests/run_program.py`: the output and exit of `sample`, and `panel` started in a pseudo terminal (TERM=xterm, 80x24) exiting after one key (2 cases) |
+| `make test-perf`                 | `tests/perf_csv_data.c`: times 10000 reads of `sample_data/sample.csv` 3 times and compares the median with a 1000 ms limit (fixed before measuring)  |
+| `make check`                     | every kind in `test-plan.json`                                                                                                                        |
 
-ncurses の開発用ヘッダが system に無い PC(sudo なし)では、`apt-get download libncurses-dev libncurses6` を
-`dpkg -x` で `~/.local/opt/ncurses-dev` に展開しておくと、Makefile がそこを使う。
+On a PC without the ncurses development headers in the system (and without sudo), extract `apt-get download libncurses-dev libncurses6`
+with `dpkg -x` into `~/.local/opt/ncurses-dev`; the Makefile uses it from there.
 
-実測(手元の WSL2、2026-12-06、gcc 14.3.0・ctest 4.4.5):
+Measured (local WSL2, 2026-12-06, gcc 14.3.0, ctest 4.4.5):
 
-- unit: 5 件 pass、0.48 秒。故障注入(数値の行の読み取りを壊す)で fail 3、最新の summary も fail。
-- integration: 2 件 pass、0.55 秒。故障注入(`panel` がキーを待たず終了 3)で fail 1。
-- perf: 1 件 pass。中央値 31.6 ms(上限 1000 ms)、MAD 0.04 ms。故障注入(上限を 1 ms)で fail。
-- mem: 6 件 pass。直す前の `load_csv_data`(#20)では `over_max_points` が global-buffer-overflow で fail 1。
-- trace: 9 件 pass、要件 7・欠落・孤立・未知・未追従・未合格 0。故障注入(試験の無い要件を 1 つ足す)で incomplete。
-  独立した 2 回(同じ seed 42、回ごとに別の写し・TMPDIR・build、ポートは使わない)で testcase の集合が一致。
-  seed 42 と 7 で実行の順が変わり、同じ seed では同じ順になる。
+- unit: 5 pass, 0.48 s. With an injected fault (breaking the parsing of number rows): 3 fail, and the latest summary is fail too.
+- integration: 2 pass, 0.55 s. With an injected fault (`panel` exits with 3 without waiting for a key): 1 fail.
+- perf: 1 pass. Median 31.6 ms (limit 1000 ms), MAD 0.04 ms. With an injected fault (a 1 ms limit): fail.
+- mem: 6 pass. On `load_csv_data` before the fix (#20), `over_max_points` failed with a global-buffer-overflow (1 fail).
+- trace: 9 pass, 7 requirements, and 0 missing, orphan, unknown, stale or not passed. With an injected fault (adding a requirement without a test): incomplete.
+  Two independent runs (same seed 42, a separate copy, TMPDIR and build per run, no ports) produced the same set of testcases.
+  Seeds 42 and 7 give different run orders, and the same seed gives the same order.
 
-最終受入(#18、2026-12-06):
+Final acceptance (#18, 2026-12-06):
 
-- 変更前後の比較: `test-compare.json` が Makefile・test-plan.json・`tests/` の試験の源を両側に固定し、製品はその commit のまま。
-  - unit(基準 `9b2ba52` → `6d7f84a`、3 回ずつ、seed 42): pass。両側 6 件・同じ testcase の集合・同じ条件。秒の中央値 0.2647 → 0.2647(許容 0.2916)。coverage は未測定で null。
-  - mem(同じ基準と head): 基準は `over_max_points` が fail 1(#20 の直す前)、head は 6 件 pass。基準が緑でないので比較の判定は fail で、直した効果の記録として残す。
-- 予実: 子 6 本(#13〜#18)と派生の不具合 1 本(#20)を 3 PR で閉じる予定どおり。GTK 3・PLplot のヘッダはこの端末に入れず、`gtk_window` の build は CI の `docker build` で確かめる。clang-tidy 23.1.5 と dockerfmt は手元に無く、`make lint` は未検証。
+- Before/after comparison: `test-compare.json` pins the test sources (Makefile, test-plan.json, `tests/`) on both sides, and the product stays at each commit.
+  - unit (baseline `9b2ba52` → `6d7f84a`, 3 runs each, seed 42): pass. 6 cases on both sides, the same set of testcases and the same conditions. Median seconds 0.2647 → 0.2647 (tolerance 0.2916). Coverage was not measured (null).
+  - mem (same baseline and head): the baseline has 1 fail in `over_max_points` (before the #20 fix) and head has 6 pass. Because the baseline is not green, the comparison verdict is fail; it is kept as a record of the fix's effect.
+- Plan vs actual: 6 child issues (#13 to #18) and 1 derived bug (#20) were closed in 3 PRs, as planned. GTK 3 and PLplot headers were not installed on this machine; the `gtk_window` build is checked by `docker build` in CI. clang-tidy 23.1.5 and dockerfmt were not available locally, so `make lint` is unverified.

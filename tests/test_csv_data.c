@@ -1,6 +1,6 @@
-// 単体: csv_data.c の load_csv_data をケースごとに別プロセスで確かめる。
-// 使い方: test_csv_data <case>(CTest が 1 ケースずつ登録する)。
-// 一時ファイルは TMPDIR(tm test では回ごとの一時領域)に作って消す。
+// Unit: check load_csv_data in csv_data.c in a separate process per case.
+// Usage: test_csv_data <case> (CTest registers one case at a time).
+// Temporary files are created in TMPDIR (a per-run temporary directory under tm test) and removed.
 #define _POSIX_C_SOURCE 200809L
 
 #include "../csv_data.h"
@@ -19,7 +19,7 @@ static void expect(int ok, const char *what) {
   }
 }
 
-// 内容を書いた一時ファイルを作り、その名前を path に入れる。
+// Create a temporary file with the given content and put its name in path.
 static void write_temp(char *path, size_t size, const char *content) {
   const char *dir = getenv("TMPDIR");
   snprintf(path, size, "%s/csv_data_XXXXXX", dir && *dir ? dir : "/tmp");
@@ -74,8 +74,8 @@ static void missing_file_keeps_zero_points(void) {
   expect(num_points == 0, "no points when the file does not exist");
 }
 
-// 上限を超える行は読まない(1005 行の合成ファイル)。
-// MAX_POINTS で止まり、配列の外へ書かないことは make test-mem が見張る。
+// Rows beyond the limit are not read (a synthetic file of 1005 rows).
+// make test-mem watches that reading stops at MAX_POINTS and never writes outside the arrays.
 static void over_max_points(void) {
   char path[4096];
   static char content[32 * (MAX_POINTS + 5) + 8];
@@ -92,8 +92,8 @@ static void over_max_points(void) {
   expect(y[MAX_POINTS - 1] == 2 * (MAX_POINTS - 1), "last kept y");
 }
 
-// gtk_window が実際に読む
-// sample_data/sample.csv。点の数はファイルの行数から数える。
+// sample_data/sample.csv, the file gtk_window actually reads.
+// The number of points is counted from the file's lines.
 static void sample_csv_loads(void) {
   const char *path = "sample_data/sample.csv";
   FILE *file = fopen(path, "r");

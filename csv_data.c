@@ -5,7 +5,7 @@
 double x[MAX_POINTS];
 double y[MAX_POINTS];
 int num_points = 0;
-char xlabel[100], ylabel[100]; // ラベル名を格納するための変数
+char xlabel[100], ylabel[100]; // holds the label names
 
 void load_csv_data(const char *filename) {
   FILE *file = fopen(filename, "r");
@@ -14,7 +14,7 @@ void load_csv_data(const char *filename) {
     return;
   }
 
-  // ラベル名の読み込み
+  // read the label names
   if (fscanf(file, "%99[^,],%99[^\n]\n", xlabel, ylabel) != 2) {
     perror("Failed to read labels");
     fclose(file);

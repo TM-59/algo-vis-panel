@@ -18,7 +18,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-NAME = "algo-vis-panel"
+NAME = "algo-vis"
 KINDS = ("unit", "integration", "perf", "mem", "trace")
 SEED = 42
 

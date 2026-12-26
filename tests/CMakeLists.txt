@@ -1,7 +1,7 @@
-# M61: ローカル専用の試験を CTest の testcase として登録する(1 ケース = 1 testcase)。
-# ラベルが種別: unit・integration・perf・mem、trace は名前に要件の [REQ-...] を持つ物。
-# 実行は `make test` ほか(tm test の隔離した写しの中で `make test-tm-<kind>`)。
-# 試験の実行形式は Makefile が .tm-build/ に build してから ctest を回す。
+# M61: register the local-only tests as CTest testcases (1 case = 1 testcase).
+# The label is the kind: unit, integration, perf, mem; trace is every test whose name carries a requirement [REQ-...].
+# Run them with `make test` and friends (`make test-tm-<kind>` inside the isolated copy made by tm test).
+# The Makefile builds the test executables into .tm-build/ before running ctest.
 cmake_minimum_required(VERSION 3.20)
 project(algo_vis_panel_checks NONE)
 enable_testing()
@@ -13,7 +13,7 @@ function(tm_check name labels)
   set_tests_properties("${name}" PROPERTIES WORKING_DIRECTORY "${ROOT}" LABELS "${labels}" TIMEOUT 60)
 endfunction()
 
-# 単体のケースと、各ケースが確かめる要件(docs/requirements.md)
+# Unit cases and the requirements each case checks (docs/requirements.md)
 set(CASES
   "reads_labels_and_points|[REQ-csv-labels] [REQ-csv-points]"
   "stops_at_first_bad_row|[REQ-csv-points]"
@@ -26,7 +26,7 @@ foreach(entry IN LISTS CASES)
   list(GET parts 0 case)
   list(GET parts 1 reqs)
   tm_check("csv_data ${case} ${reqs}" "unit;trace" "${BUILD}/test_csv_data" "${case}")
-  # mem: 同じケースを AddressSanitizer・LeakSanitizer・UndefinedBehaviorSanitizer つきで
+  # mem: the same cases with AddressSanitizer, LeakSanitizer and UndefinedBehaviorSanitizer
   tm_check("csv_data ${case} under sanitizers" "mem" "${BUILD}/test_csv_data_san" "${case}")
   set_tests_properties("csv_data ${case} under sanitizers" PROPERTIES
     ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")

@@ -1,4 +1,4 @@
-# build の文脈に手元の生成物を入れない(#54)。Dockerfile の RUN make がいまのソースから gtk_window を組む。
+# Keep local build outputs out of the build context (#54). RUN make in the Dockerfile builds gtk_window from the current sources.
 .git
 gtk_window
 panel

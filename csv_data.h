@@ -6,7 +6,7 @@
 extern double x[MAX_POINTS];
 extern double y[MAX_POINTS];
 extern int num_points;
-extern char xlabel[100], ylabel[100]; // ラベル名を格納するための変数
+extern char xlabel[100], ylabel[100]; // holds the label names
 
 void load_csv_data(const char *filename);
 

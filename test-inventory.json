@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "repository": "TM-59/algo-vis-panel",
+  "repository": "TM-59/algo-vis",
   "entrypoints": {
     "test": "make test",
     "check": "make check"
